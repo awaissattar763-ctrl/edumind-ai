@@ -2,11 +2,19 @@
 
 Concept demo of a complete school management ERP for **EduMind International School, Model Town, Lahore**.
 
-- **Live demo:** https://awaissattar763-ctrl.github.io/edumind-ai/
+- **Live demo (Vercel):** https://edumind-ai-beige.vercel.app/
+- **Live demo (GitHub Pages):** https://awaissattar763-ctrl.github.io/edumind-ai/
 - **Stack:** single self-contained HTML file, client-side JavaScript only — no backend, no build step.
 - **Data:** December 2026 demo data in Pakistani Rupees (Rs.), 24 students (Grades 6–10), 10 teachers.
 
-## Role-based portals (one-click demo entry, no password)
+## Role-based portals (demo Gmail + password login)
+
+Use one of these demo Gmail addresses with the shared demo password provided by the demo owner:
+
+- Admin: `admin.edumind@gmail.com`
+- Principal: `principal.edumind@gmail.com`
+- Staff: `staff.edumind@gmail.com`
+- Parent: `parent.edumind@gmail.com`
 
 | Role | Who | What it shows |
 |---|---|---|
