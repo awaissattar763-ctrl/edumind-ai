@@ -107,6 +107,8 @@ tr:hover td{background:#131f38}
 .rc-head p{color:var(--muted);font-size:12.5px}
 .toast{position:fixed;bottom:22px;right:22px;background:#12351f;border:1px solid #1f6b3a;color:#a7f3c7;padding:12px 18px;border-radius:12px;font-weight:600;display:none;z-index:99;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 .scrollbox{max-height:420px;overflow:auto}
+.scrollbox td .flex{flex-wrap:nowrap}
+.scrollbox td .flex b{white-space:nowrap}
 .muted{color:var(--muted)} .small{font-size:12px}
 .mt8{margin-top:8px}.mt16{margin-top:16px}.mb12{margin-bottom:12px}.mb16{margin-bottom:16px}
 .flex{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -305,7 +307,7 @@ const MESSAGES=[
 ];
 
 /* ================= STATE + HELPERS ================= */
-let ROLE=null, VIEW="dashboard", RC_STU=1, TT_CLS="8-A", ATT_CLS="All", FEE_F="All", STU_F="All", PAR_CHILD=1, TCH_CLS="All";
+let ROLE=null, VIEW="dashboard", RC_STU=1, RC_TERM="Mid-Term 2026-27", TT_CLS="8-A", ATT_CLS="All", FEE_F="All", STU_F="All", PAR_CHILD=1, TCH_CLS="All";
 const $=id=>document.getElementById(id);
 const todayStr=()=>new Date().toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
 const badge=(t,c)=>`<span class="badge ${c}">${t}</span>`;
@@ -521,9 +523,9 @@ function vRC(v){
   const tot=totalMarks(s),avg=avgMarks(s),gr=gradeOf(avg);
   v.innerHTML=`
   <div class="flex space mb12"><div><label style="margin:0 0 5px">Select Student</label><select id="rcSel" style="min-width:240px" onchange="RC_STU=Number(this.value);renderView()">${STU.map(x=>`<option value="${x.id}" ${x.id===s.id?"selected":""}>${esc(x.name)} — Grade ${x.grade}</option>`).join("")}</select></div>
-  <div class="flex"><select id="rcTerm" style="min-width:180px"><option>Final Term 2026-27</option><option>Mid-Term 2026-27</option><option>Final 2025-26</option></select>
+  <div class="flex"><select id="rcTerm" style="min-width:180px" onchange="RC_TERM=this.value;renderView()">${["Mid-Term 2026-27","Final Term 2026-27","Final 2025-26"].map(t=>`<option ${t===RC_TERM?"selected":""}>${t}</option>`).join("")}</select>
   <button class="btn" onclick="toast('Report card downloaded (demo)')">Download PDF</button></div></div>
-  <div class="card"><div class="rc-head"><h2>${esc(SCHOOL.name)}</h2><p>${esc(SCHOOL.area)} · ${SCHOOL.phone} · ${SCHOOL.email}</p><p style="margin-top:6px"><b>Report Card — Final Term 2026-27</b> · Issued ${todayStr()}</p></div>
+  <div class="card"><div class="rc-head"><h2>${esc(SCHOOL.name)}</h2><p>${esc(SCHOOL.area)} · ${SCHOOL.phone} · ${SCHOOL.email}</p><p style="margin-top:6px"><b>Report Card — ${RC_TERM}</b> · Issued ${todayStr()}</p></div>
   <div class="kv"><b>Student</b><span>${esc(s.name)}</span><b>Grade / Section</b><span>${s.grade}</span><b>Guardian</b><span>${esc(s.guardian)} — ${esc(s.phone)}</span><b>Attendance</b><span>${s.att}%</span></div>
   <table class="mt16"><thead><tr><th>Subject</th><th>Marks</th><th>Out of</th><th>Grade</th></tr></thead><tbody>
   ${[["Mathematics",s.marks.m],["English",s.marks.e],["Science",s.marks.s],["Urdu",s.marks.u],["Computer",s.marks.c]].map(([n,m])=>`<tr><td>${n}</td><td><b>${m}</b></td><td>100</td><td>${badge(gradeOf(m),m>=90?"b-green":m<50?"b-red":"b-blue")}</td></tr>`).join("")}
@@ -779,7 +781,7 @@ function vTMarks(v){
   v.innerHTML=`
   <div class="flex mb12"><label style="margin:0">Class</label><select style="min-width:120px" onchange="TM_CLS=this.value;renderView()">${R_CLASSES.map(g=>`<option ${g===TM_CLS?"selected":""}>${g}</option>`).join("")}</select>
   <label style="margin:0">Student</label><select style="min-width:200px" onchange="TM_STU=Number(this.value);renderView()">${list.map(x=>`<option value="${x.id}" ${x.id===s.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></div>
-  <div class="card"><h3>Enter Marks — ${esc(s.name)} · Grade ${s.grade}</h3><p class="hint">Final Term 2026-27 · out of 100 per subject</p>
+  <div class="card"><h3>Enter Marks — ${esc(s.name)} · Grade ${s.grade}</h3><p class="hint">Mid-Term 2026-27 · out of 100 per subject</p>
   <div class="marks-grid" style="grid-template-columns:repeat(5,1fr)">
   ${[["Mathematics","m"],["English","e"],["Science","s"],["Urdu","u"],["Computer","c"]].map(([n,k])=>`<div><label>${n}</label><input type="number" id="mk_${k}" value="${s.marks[k]}" min="0" max="100"></div>`).join("")}
   </div>
