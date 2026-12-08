@@ -37,6 +37,8 @@ label{display:block;font-size:12px;color:var(--muted);margin:12px 0 5px;font-wei
 .role-card .subroles{font-size:11.5px;color:var(--muted2);margin-top:8px;line-height:1.6}
 .lock-card{max-width:460px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;text-align:left;box-shadow:0 18px 50px rgba(0,0,0,.35)}
 .lock-card h2{font-size:20px;margin-bottom:6px}.lock-card p{color:var(--muted);font-size:13px;margin-bottom:16px}.lock-row{display:flex;gap:10px}.lock-row input{flex:1;min-width:0}.lock-error{min-height:20px;color:#fca5a5;font-size:12.5px;margin-top:10px}.lock-note{color:var(--muted2);font-size:12px;margin-top:14px;text-align:center}.lock-link{background:none;border:none;color:var(--accent);font-weight:700;padding:0}@media(max-width:520px){.lock-row{flex-direction:column}.lock-row .btn{width:100%}}
+.login-card{max-width:460px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;text-align:left;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.login-card h2{font-size:20px;margin-bottom:6px}.login-card p{color:var(--muted);font-size:13px;margin-bottom:8px}.login-card .btn{width:100%;margin-top:14px;padding:12px}.password-wrap{position:relative}.password-wrap input{padding-right:64px}.show-pass{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:transparent;border:none;color:var(--accent);font-weight:700;font-size:12px}.demo-accounts{max-width:880px;margin:18px auto 0}.demo-accounts h3{text-align:center;font-size:12px;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:.6px}.account-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.demo-account{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:left;color:var(--text)}.demo-account:hover{border-color:var(--accent)}.demo-account b{display:block;font-size:13px}.demo-account span{display:block;color:var(--muted);font-size:12px;margin-top:2px;word-break:break-all}
 /* ---------- App shell ---------- */
 #app{display:none;min-height:100vh}
 .layout{display:flex;min-height:100vh}
@@ -343,12 +345,21 @@ function closeModal(){$("overlay").classList.remove("open");}
 $("overlay").addEventListener("click",e=>{if(e.target.id==="overlay")closeModal();});
 
 /* ================= ROLE GATE ================= */
-const DEMO_CODE_HASH="38672904254e957b7e2b40ba48592da6b5e9d84d872ba9d52904174e8cdd7039";
-const demoStore={get(){try{return sessionStorage.getItem("edumind_demo_unlocked")==="1"}catch(e){return false}},set(v){try{if(v)sessionStorage.setItem("edumind_demo_unlocked","1");else sessionStorage.removeItem("edumind_demo_unlocked")}catch(e){}}};
-let DEMO_UNLOCKED=demoStore.get();
+const DEMO_PASSWORD_HASH="38672904254e957b7e2b40ba48592da6b5e9d84d872ba9d52904174e8cdd7039";
+const DEMO_ACCOUNTS=[
+{email:"admin.edumind@gmail.com",role:"admin",label:"Admin",person:"Mr. Naveed Akhtar"},
+{email:"principal.edumind@gmail.com",role:"principal",label:"Principal",person:"Dr. Ayesha Rahman"},
+{email:"staff.edumind@gmail.com",role:"staff",label:"Staff",person:"Teaching & Non-Teaching Staff"},
+{email:"parent.edumind@gmail.com",role:"parent",label:"Parent",person:"Mr. Tariq Khan"}
+];
+const authStore={get(){try{return sessionStorage.getItem("edumind_demo_user")||""}catch(e){return ""}},set(v){try{if(v)sessionStorage.setItem("edumind_demo_user",v);else sessionStorage.removeItem("edumind_demo_user");sessionStorage.removeItem("edumind_demo_unlocked")}catch(e){}}};
+let CURRENT_USER=authStore.get();
 async function sha256Hex(text){const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");}
-async function unlockDemo(){const input=$("demoCode"),err=$("lockError");const code=input.value.trim();if(!code){err.textContent="Enter the demo access code.";input.focus();return;}try{const hash=await sha256Hex(code);if(hash===DEMO_CODE_HASH){DEMO_UNLOCKED=true;demoStore.set(true);renderGate();}else{err.textContent="Incorrect access code. Please try again.";input.select();}}catch(e){err.textContent="Please open this demo over HTTPS to unlock it.";}}
-function lockDemo(){DEMO_UNLOCKED=false;demoStore.set(false);ROLE=null;STAFF_SUB=null;renderGate();}
+function currentAccount(){return DEMO_ACCOUNTS.find(a=>a.email===CURRENT_USER)||null;}
+function fillDemoAccount(email){$("loginEmail").value=email;$("loginError").textContent="";$("loginPassword").focus();}
+function togglePassword(){const p=$("loginPassword"),b=$("togglePass");const show=p.type==="password";p.type=show?"text":"password";b.textContent=show?"Hide":"Show";p.focus();}
+async function loginDemo(){const email=$("loginEmail").value.trim().toLowerCase();const password=$("loginPassword").value.trim();const err=$("loginError");const account=DEMO_ACCOUNTS.find(a=>a.email===email);if(!email||!password){err.textContent="Enter your Gmail address and password.";return;}if(!account){err.textContent="This Gmail is not a demo account. Choose a demo account below.";return;}try{const hash=await sha256Hex(password);if(hash!==DEMO_PASSWORD_HASH){err.textContent="Incorrect password. Please try again.";$("loginPassword").select();return;}CURRENT_USER=account.email;authStore.set(account.email);enterRole(account.role);}catch(e){err.textContent="Please open this demo over HTTPS to sign in.";}}
+function logoutDemo(){CURRENT_USER="";authStore.set("");ROLE=null;STAFF_SUB=null;renderGate();}
 const ROLES=[
 {key:"admin",name:"Admin",person:"Mr. Naveed Akhtar",desig:"System Administrator",desc:"Full system control — users & roles, settings, academic year, fee structure.",color:"#4f8cff",ic:"A"},
 {key:"principal",name:"Principal",person:"Dr. Ayesha Rahman",desig:"Principal — School Head",desc:"Whole-school overview, approvals, teacher performance, reports.",color:"#a78bfa",ic:"P"},
@@ -356,42 +367,36 @@ const ROLES=[
 {key:"parent",name:"Parent",person:"Mr. Tariq Khan",desig:"Parent — Ahmed Khan (8-A) & Maryam Khan (6-A)",desc:"Only my children's attendance, fees, report card, notices, message teacher.",color:"#f59e0b",ic:"P"}
 ];
 function renderGate(){
+  const account=currentAccount();
+  if(account){enterRole(account.role);return;}
   $("app").style.display="none";$("gate").style.display="flex";
-  if(!DEMO_UNLOCKED){
-    $("gate").innerHTML=`<div class="gate-card">
-    <div class="gate-head">
-      <div class="gate-logo">E</div>
-      <h1>EduMind AI</h1>
-      <p>${esc(SCHOOL.name)} — ${esc(SCHOOL.area)} &nbsp;·&nbsp; Academic Year ${SCHOOL.year}</p>
-      <span class="demo-badge">CONCEPT DEMO</span>
-    </div>
-    <div class="lock-card">
-      <h2>Protected Demo</h2>
-      <p>Enter the access code to open the EduMind AI school management demo.</p>
-      <div class="lock-row">
-        <input id="demoCode" type="password" autocomplete="current-password" placeholder="Demo access code" aria-label="Demo access code" onkeydown="if(event.key==='Enter')unlockDemo()">
-        <button class="btn" type="button" onclick="unlockDemo()">Unlock Demo</button>
-      </div>
-      <div class="lock-error" id="lockError" role="alert"></div>
-      <div class="lock-note">Sample data for demonstration only.</div>
-    </div>
-  </div>`;
-    setTimeout(()=>{const el=$("demoCode");if(el)el.focus();},0);
-    return;
-  }
   $("gate").innerHTML=`<div class="gate-card">
     <div class="gate-head">
       <div class="gate-logo">E</div>
       <h1>EduMind AI</h1>
       <p>${esc(SCHOOL.name)} — ${esc(SCHOOL.area)} &nbsp;·&nbsp; Academic Year ${SCHOOL.year}</p>
       <span class="demo-badge">CONCEPT DEMO</span>
-      <p style="margin-top:14px">Choose a role to enter the demo. Each role opens its own dashboard with live demo data.</p>
-      <div class="hierarchy">System · <b>Admin</b> &nbsp;→&nbsp; School Leadership · <b>Principal</b> &nbsp;→&nbsp; Staff · <b>Teachers &amp; Support</b> &nbsp;→&nbsp; Families · <b>Parents</b></div>
     </div>
-    <div class="role-grid">${ROLES.map(r=>`<div class="role-card" onclick="enterRole('${r.key}')">
-      <div class="role-ic" style="background:${r.color}">${r.ic}</div><h3>${r.name}</h3><div class="who">${r.person}</div><div class="desig">${r.desig}</div><p>${r.desc}</p>${r.subs?`<div class="subroles">${r.subs}</div>`:""}<span class="enter">Enter Demo →</span></div>`).join("")}</div>
-    <div class="gate-foot">Protected demo — access code accepted for this browser session. Data shown is sample data for demonstration only. <button class="lock-link" type="button" onclick="lockDemo()">Lock demo</button></div>
+    <div class="login-card">
+      <h2>Sign in</h2>
+      <p>Use your demo Gmail address and password to open your portal.</p>
+      <label for="loginEmail">Gmail address</label>
+      <input id="loginEmail" type="email" autocomplete="username" placeholder="admin.edumind@gmail.com" onkeydown="if(event.key==='Enter')$('loginPassword').focus()">
+      <label for="loginPassword">Password</label>
+      <div class="password-wrap">
+        <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter password" onkeydown="if(event.key==='Enter')loginDemo()">
+        <button id="togglePass" class="show-pass" type="button" onclick="togglePassword()">Show</button>
+      </div>
+      <div class="lock-error" id="loginError" role="alert"></div>
+      <button class="btn" type="button" onclick="loginDemo()">Sign In</button>
+      <div class="lock-note">Same demo password for all demo accounts. Sample data only.</div>
+    </div>
+    <div class="demo-accounts">
+      <h3>Demo accounts</h3>
+      <div class="account-grid">${DEMO_ACCOUNTS.map(a=>`<button class="demo-account" type="button" onclick="fillDemoAccount('${a.email}')"><b>${a.label}</b><span>${a.person}</span><span>${a.email}</span></button>`).join("")}</div>
+    </div>
   </div>`;
+  setTimeout(()=>{const el=$("loginEmail");if(el)el.focus();},0);
 }
 function enterRole(key){
   if(key==="staff"){ROLE="staff";STAFF_SUB=null;VIEW="staffhub";renderApp();return;}
@@ -399,7 +404,7 @@ function enterRole(key){
 }
 function enterSubRole(sub){ROLE="staff";STAFF_SUB=sub;VIEW=sub==="teacher"?"tclasses":sub==="accountant"?"accdash":sub==="guard"?"gvisitors":"recdash";renderApp();}
 function goStaffHub(){STAFF_SUB=null;VIEW="staffhub";renderApp();}
-function switchRole(){ROLE=null;STAFF_SUB=null;renderGate();}
+function switchRole(){logoutDemo();}
 function roleName(){
   if(ROLE==="staff"){if(!STAFF_SUB)return "Staff Hub";const p=STAFF.find(x=>x.key===STAFF_SUB);return "Staff · "+(p?p.name:"");}
   const r=ROLES.find(x=>x.key===ROLE);return r?r.person+" — "+r.name:"Admin";
@@ -423,7 +428,7 @@ function renderApp(){
   $("sidebar").innerHTML=`<div class="brand"><div class="logo">E</div><div><b>EduMind AI</b><span>${esc(SCHOOL.name)}</span></div></div>
   ${ROLE==="staff"&&STAFF_SUB?`<div class="nav-item" onclick="goStaffHub()"><span class="dot"></span><span>← Staff Hub</span></div>`:""}
   ${nav.map(([k,l])=>`<div class="nav-item ${VIEW===k?"active":""}" onclick="go('${k}')"><span class="dot"></span><span>${l}</span></div>`).join("")}
-  <div class="side-foot">Role: <b style="color:var(--text)">${roleName()}</b><br>Academic Year ${SCHOOL.year}<br>Concept Demo — sample data</div>`;
+  <div class="side-foot">Signed in: <b style="color:var(--text)">${esc(CURRENT_USER)}</b><br>Role: <b style="color:var(--text)">${roleName()}</b><br>Academic Year ${SCHOOL.year}<br>Concept Demo — sample data</div>`;
   const sub=ROLE==="staff"
     ?(!STAFF_SUB?"Staff Hub — Teaching & Non-Teaching Staff"
       :STAFF_SUB==="teacher"?"Teacher Portal — Mr. Rashid (Mathematics)"
@@ -432,7 +437,7 @@ function renderApp(){
       :"Front Desk & Library — Ms. Hina Tariq")
     :{admin:"School Management System",principal:"Principal's Office",parent:"Parent Portal — Tariq Khan"}[ROLE];
   $("topbar").innerHTML=`<div><h2>${NAV_LABELS[VIEW]||"Dashboard"}</h2><div class="sub">${sub} &nbsp;·&nbsp; Tuesday, 8 Dec 2026</div></div>
-  <div class="top-right"><span class="chip demo">CONCEPT DEMO</span><span class="chip">${roleName()}</span><button class="btn ghost sm" onclick="switchRole()">Switch Role</button></div>`;
+  <div class="top-right"><span class="chip demo">CONCEPT DEMO</span><span class="chip">${roleName()}</span><button class="btn ghost sm" onclick="logoutDemo()">Logout</button></div>`;
   renderView();
 }
 function go(v){VIEW=v;renderApp();window.scrollTo(0,0);}
