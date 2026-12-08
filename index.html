@@ -30,6 +30,11 @@ label{display:block;font-size:12px;color:var(--muted);margin:12px 0 5px;font-wei
 .role-card p{color:var(--muted);font-size:12px;margin-top:5px;min-height:32px}
 .role-card .enter{margin-top:12px;display:inline-block;font-size:12px;font-weight:700;color:var(--accent)}
 .gate-foot{text-align:center;color:var(--muted2);font-size:12px;margin-top:26px}
+.hierarchy{text-align:center;color:var(--muted);font-size:12.5px;margin:16px 0 2px}
+.hierarchy b{color:var(--text)}
+.role-card .who{font-size:15px;font-weight:800;margin-top:2px}
+.role-card .desig{font-size:12px;color:var(--muted);font-weight:600}
+.role-card .subroles{font-size:11.5px;color:var(--muted2);margin-top:8px;line-height:1.6}
 /* ---------- App shell ---------- */
 #app{display:none;min-height:100vh}
 .layout{display:flex;min-height:100vh}
@@ -288,6 +293,22 @@ const BUSES=[
 {route:"Route 2 — Model Town / Garden Town",status:"Delayed 15 min",students:9,driver:"Shahid Mehmood"},
 {route:"Route 3 — Johar Town / Faisal Town",status:"On Time",students:7,driver:"Nadeem Akhtar"}
 ];
+/* Staff directory — the 4 desks inside the Staff Hub (teachers ARE staff) */
+const STAFF=[
+{key:"teacher",name:"Mr. Rashid",desig:"Mathematics Teacher",desc:"My classes, mark attendance, enter marks, homework, my students only.",color:"#22c55e",ic:"T"},
+{key:"accountant",name:"Ms. Fatima Noor",desig:"Accounts Officer",desc:"Fee collection, dues, receipts, payment reminders.",color:"#f59e0b",ic:"A"},
+{key:"guard",name:"Mr. Aslam Khan",desig:"Head Guard",desc:"Visitor log, gate entry/exit, pickup verification, bus status.",color:"#2dd4bf",ic:"G"},
+{key:"receptionist",name:"Ms. Hina Tariq",desig:"Front Desk & Library",desc:"Front-desk notices, library issue & return, visitor calls.",color:"#a78bfa",ic:"R"}
+];
+/* Library issue/return records — December 2026 */
+const LIB=[
+{id:1,book:"Mathematics Grade 8 — Oxford",stu:"Ahmed Khan",issued:"1 Dec 2026",due:"15 Dec 2026",status:"Issued"},
+{id:2,book:"English Reader Grade 6",stu:"Maryam Khan",issued:"2 Dec 2026",due:"16 Dec 2026",status:"Issued"},
+{id:3,book:"Science Encyclopedia",stu:"Sana Butt",issued:"3 Dec 2026",due:"17 Dec 2026",status:"Issued"},
+{id:4,book:"Urdu Adab — Grade 9",stu:"Hassan Ali",issued:"28 Nov 2026",due:"12 Dec 2026",status:"Overdue"},
+{id:5,book:"Computer Basics Grade 7",stu:"Ayesha Siddiqui",issued:"5 Dec 2026",due:"19 Dec 2026",status:"Issued"},
+{id:6,book:"World Atlas",stu:"Omar Farooq",issued:"20 Nov 2026",due:"4 Dec 2026",status:"Returned"}
+];
 const APPROVALS=[
 {id:1,type:"Leave Request",who:"Ms. Amina Khan (English)",detail:"1 day sick leave — 15 Dec 2026",status:"Pending"},
 {id:2,type:"Leave Request",who:"Mr. Kamran Ali (PE)",detail:"Half day — 18 Dec 2026, family event",status:"Pending"},
@@ -308,6 +329,7 @@ const MESSAGES=[
 
 /* ================= STATE + HELPERS ================= */
 let ROLE=null, VIEW="dashboard", RC_STU=1, RC_TERM="Mid-Term 2026-27", TT_CLS="8-A", ATT_CLS="All", FEE_F="All", STU_F="All", PAR_CHILD=1, TCH_CLS="All";
+let STAFF_SUB=null;
 const $=id=>document.getElementById(id);
 const todayStr=()=>new Date().toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
 const badge=(t,c)=>`<span class="badge ${c}">${t}</span>`;
@@ -320,11 +342,10 @@ $("overlay").addEventListener("click",e=>{if(e.target.id==="overlay")closeModal(
 
 /* ================= ROLE GATE ================= */
 const ROLES=[
-{key:"admin",name:"Admin",desc:"Full access — every section and setting",color:"#4f8cff",ic:"A"},
-{key:"principal",name:"Principal",desc:"Whole-school overview, approvals and performance",color:"#a78bfa",ic:"P"},
-{key:"teacher",name:"Teacher",desc:"My classes, attendance, marks and homework",color:"#22c55e",ic:"T"},
-{key:"parent",name:"Parent",desc:"My child's attendance, fees, report card and notices",color:"#f59e0b",ic:"P"},
-{key:"guard",name:"Staff / Guard",desc:"Visitors, gate log, pickups and bus status",color:"#2dd4bf",ic:"S"}
+{key:"admin",name:"Admin",person:"Mr. Naveed Akhtar",desig:"System Administrator",desc:"Full system control — users & roles, settings, academic year, fee structure.",color:"#4f8cff",ic:"A"},
+{key:"principal",name:"Principal",person:"Dr. Ayesha Rahman",desig:"Principal — School Head",desc:"Whole-school overview, approvals, teacher performance, reports.",color:"#a78bfa",ic:"P"},
+{key:"staff",name:"Staff",person:"Staff Hub",desig:"Teaching & Non-Teaching Staff",desc:"Pick your desk — Teacher, Accountant, Guard or Receptionist.",color:"#22c55e",ic:"S",subs:"Teacher · Accountant · Guard · Receptionist"},
+{key:"parent",name:"Parent",person:"Mr. Tariq Khan",desig:"Parent — Ahmed Khan (8-A) & Maryam Khan (6-A)",desc:"Only my children's attendance, fees, report card, notices, message teacher.",color:"#f59e0b",ic:"P"}
 ];
 function renderGate(){
   $("app").style.display="none";$("gate").style.display="flex";
@@ -335,32 +356,51 @@ function renderGate(){
       <p>${esc(SCHOOL.name)} — ${esc(SCHOOL.area)} &nbsp;·&nbsp; Academic Year ${SCHOOL.year}</p>
       <span class="demo-badge">CONCEPT DEMO</span>
       <p style="margin-top:14px">Choose a role to enter the demo. Each role opens its own dashboard with live demo data.</p>
+      <div class="hierarchy">System · <b>Admin</b> &nbsp;→&nbsp; School Leadership · <b>Principal</b> &nbsp;→&nbsp; Staff · <b>Teachers &amp; Support</b> &nbsp;→&nbsp; Families · <b>Parents</b></div>
     </div>
     <div class="role-grid">${ROLES.map(r=>`<div class="role-card" onclick="enterRole('${r.key}')">
-      <div class="role-ic" style="background:${r.color}">${r.ic}</div><h3>${r.name}</h3><p>${r.desc}</p><span class="enter">Enter Demo →</span></div>`).join("")}</div>
+      <div class="role-ic" style="background:${r.color}">${r.ic}</div><h3>${r.name}</h3><div class="who">${r.person}</div><div class="desig">${r.desig}</div><p>${r.desc}</p>${r.subs?`<div class="subroles">${r.subs}</div>`:""}<span class="enter">Enter Demo →</span></div>`).join("")}</div>
     <div class="gate-foot">Demo accounts: any role works with one click — no password needed. Data shown is sample data for demonstration only.</div>
   </div>`;
 }
-function enterRole(key){ROLE=key;VIEW=key==="teacher"?"tclasses":key==="parent"?"pchild":key==="guard"?"gvisitors":key==="principal"?"pdash":"dashboard";renderApp();}
-function switchRole(){ROLE=null;renderGate();}
-function roleName(){return ROLES.find(r=>r.key===ROLE)?.name||"Admin";}
+function enterRole(key){
+  if(key==="staff"){ROLE="staff";STAFF_SUB=null;VIEW="staffhub";renderApp();return;}
+  ROLE=key;VIEW=key==="parent"?"pchild":key==="principal"?"pdash":"dashboard";renderApp();
+}
+function enterSubRole(sub){ROLE="staff";STAFF_SUB=sub;VIEW=sub==="teacher"?"tclasses":sub==="accountant"?"accdash":sub==="guard"?"gvisitors":"recdash";renderApp();}
+function goStaffHub(){STAFF_SUB=null;VIEW="staffhub";renderApp();}
+function switchRole(){ROLE=null;STAFF_SUB=null;renderGate();}
+function roleName(){
+  if(ROLE==="staff"){if(!STAFF_SUB)return "Staff Hub";const p=STAFF.find(x=>x.key===STAFF_SUB);return "Staff · "+(p?p.name:"");}
+  const r=ROLES.find(x=>x.key===ROLE);return r?r.person+" — "+r.name:"Admin";
+}
 
 /* ================= SHELL ================= */
 const NAV={
 admin:[["dashboard","Dashboard"],["students","Students"],["attendance","Attendance"],["performance","Performance"],["reportcards","Report Cards"],["teachers","Teachers"],["exams","Exams"],["timetable","Timetable"],["fees","Fee Management"],["aialerts","AI Alerts"],["parents","Parents"],["notices","Notice Board"],["settings","Settings"]],
 principal:[["pdash","Overview"],["pclasses","Class Attendance"],["p teachers","Teacher Performance"],["pfees","Fee Collection"],["palerts","Alerts"],["papprovals","Approvals"]],
-teacher:[["tclasses","My Classes"],["tatt","Mark Attendance"],["tmarks","Enter Marks"],["thw","Homework"],["tstudents","My Students"]],
-parent:[["pchild","My Child"],["pfees2","Fees & Dues"],["prc","Report Card"],["pnotices","Notices"],["pmsg","Message Teacher"]],
-guard:[["gvisitors","Visitors"],["ggate","Gate Log"],["gpickup","Pickup Verification"],["gbus","Bus Status"]]
+staff_hub:[["staffhub","Staff Hub"]],
+staff_teacher:[["tclasses","My Classes"],["tatt","Mark Attendance"],["tmarks","Enter Marks"],["thw","Homework"],["tstudents","My Students"]],
+staff_accountant:[["accdash","Fee Collection"],["accrec","Receipts"],["accdue","Dues & Reminders"]],
+staff_guard:[["gvisitors","Visitors"],["ggate","Gate Log"],["gpickup","Pickup Verification"],["gbus","Bus Status"]],
+staff_receptionist:[["recdash","Front Desk"],["reclib","Library"],["recnot","Notices"]],
+parent:[["pchild","My Child"],["pfees2","Fees & Dues"],["prc","Report Card"],["pnotices","Notices"],["pmsg","Message Teacher"]]
 };
 const NAV_LABELS={};Object.values(NAV).flat().forEach(([k,v])=>NAV_LABELS[k]=v);
 function renderApp(){
   $("gate").style.display="none";$("app").style.display="block";
-  const nav=NAV[ROLE]||NAV.admin;
+  const nav=ROLE==="staff"?NAV["staff_"+(STAFF_SUB||"hub")]:NAV[ROLE]||NAV.admin;
   $("sidebar").innerHTML=`<div class="brand"><div class="logo">E</div><div><b>EduMind AI</b><span>${esc(SCHOOL.name)}</span></div></div>
+  ${ROLE==="staff"&&STAFF_SUB?`<div class="nav-item" onclick="goStaffHub()"><span class="dot"></span><span>← Staff Hub</span></div>`:""}
   ${nav.map(([k,l])=>`<div class="nav-item ${VIEW===k?"active":""}" onclick="go('${k}')"><span class="dot"></span><span>${l}</span></div>`).join("")}
   <div class="side-foot">Role: <b style="color:var(--text)">${roleName()}</b><br>Academic Year ${SCHOOL.year}<br>Concept Demo — sample data</div>`;
-  const sub={admin:"School Management System",principal:"Principal's Office",teacher:"Teacher Portal — Mr. Rashid",parent:"Parent Portal — Tariq Khan",guard:"Staff / Guard Portal"}[ROLE];
+  const sub=ROLE==="staff"
+    ?(!STAFF_SUB?"Staff Hub — Teaching & Non-Teaching Staff"
+      :STAFF_SUB==="teacher"?"Teacher Portal — Mr. Rashid (Mathematics)"
+      :STAFF_SUB==="accountant"?"Accounts Office — Ms. Fatima Noor"
+      :STAFF_SUB==="guard"?"Staff / Guard Portal — Mr. Aslam Khan"
+      :"Front Desk & Library — Ms. Hina Tariq")
+    :{admin:"School Management System",principal:"Principal's Office",parent:"Parent Portal — Tariq Khan"}[ROLE];
   $("topbar").innerHTML=`<div><h2>${NAV_LABELS[VIEW]||"Dashboard"}</h2><div class="sub">${sub} &nbsp;·&nbsp; Tuesday, 8 Dec 2026</div></div>
   <div class="top-right"><span class="chip demo">CONCEPT DEMO</span><span class="chip">${roleName()}</span><button class="btn ghost sm" onclick="switchRole()">Switch Role</button></div>`;
   renderView();
@@ -382,6 +422,7 @@ function renderView(){
   const R={
   dashboard:vDash,students:vStudents,attendance:vAtt,performance:vPerf,reportcards:vRC,teachers:vTch,exams:vExams,timetable:vTT,fees:vFees,aialerts:vAI,parents:vParents,notices:vNotices,settings:vSettings,
   pdash:vPDash,pclasses:vPClasses,"p teachers":vPTeach,pfees:vPFees,palerts:vPAlerts,papprovals:vPAppr,
+  staffhub:vStaffHub,accdash:vAccDash,accrec:vAccRec,accdue:vAccDue,recdash:vRecDash,reclib:vRecLib,recnot:vRecNot,
   tclasses:vTClasses,tatt:vTAtt,tmarks:vTMarks,thw:vTHW,tstudents:vTStu,
   pchild:vPChild,pfees2:vPFees2,prc:vPRC,pnotices:vPNotices,pmsg:vPMsg,
   gvisitors:vGVis,ggate:vGGate,gpickup:vGPick,gbus:vGBus
@@ -524,7 +565,7 @@ function vRC(v){
   v.innerHTML=`
   <div class="flex space mb12"><div><label style="margin:0 0 5px">Select Student</label><select id="rcSel" style="min-width:240px" onchange="RC_STU=Number(this.value);renderView()">${STU.map(x=>`<option value="${x.id}" ${x.id===s.id?"selected":""}>${esc(x.name)} — Grade ${x.grade}</option>`).join("")}</select></div>
   <div class="flex"><select id="rcTerm" style="min-width:180px" onchange="RC_TERM=this.value;renderView()">${["Mid-Term 2026-27","Final Term 2026-27","Final 2025-26"].map(t=>`<option ${t===RC_TERM?"selected":""}>${t}</option>`).join("")}</select>
-  <button class="btn" onclick="toast('Report card downloaded (demo)')">Download PDF</button></div></div>
+  <button class="btn" onclick="downloadReportPDF()">Download PDF</button></div></div>
   <div class="card"><div class="rc-head"><h2>${esc(SCHOOL.name)}</h2><p>${esc(SCHOOL.area)} · ${SCHOOL.phone} · ${SCHOOL.email}</p><p style="margin-top:6px"><b>Report Card — ${RC_TERM}</b> · Issued ${todayStr()}</p></div>
   <div class="kv"><b>Student</b><span>${esc(s.name)}</span><b>Grade / Section</b><span>${s.grade}</span><b>Guardian</b><span>${esc(s.guardian)} — ${esc(s.phone)}</span><b>Attendance</b><span>${s.att}%</span></div>
   <table class="mt16"><thead><tr><th>Subject</th><th>Marks</th><th>Out of</th><th>Grade</th></tr></thead><tbody>
@@ -931,6 +972,160 @@ function vGBus(v){
   <div class="list-row"><span>Bus Route 3</span><b>${STU.filter(s=>s.transport==="Bus Route 3").length} students</b></div>
   <div class="list-row"><span>Private / Walking</span><b>${STU.filter(s=>!s.transport.startsWith("Bus")).length} students</b></div>
   <p class="small muted mt8">Route 2 is delayed 15 min today — all ${STU.length} parents on the route were notified by SMS at 07:55 AM.</p></div>`;
+}
+
+/* ================= STAFF HUB (teachers ARE staff) ================= */
+function vStaffHub(v){
+  v.innerHTML=`<div class="card mb16"><h3>Staff Hub — ${esc(SCHOOL.name)}</h3><p class="hint">Pick your desk. Every desk opens its own workspace with live demo data.</p></div>
+  <div class="role-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${STAFF.map(s=>`<div class="role-card" onclick="enterSubRole('${s.key}')">
+  <div class="role-ic" style="background:${s.color}">${s.ic}</div><h3>${s.key==="teacher"?"Teacher":s.key==="accountant"?"Accountant":s.key==="guard"?"Guard":"Receptionist"}</h3><div class="who">${s.name}</div><div class="desig">${s.desig}</div><p>${s.desc}</p><span class="enter">Enter →</span></div>`).join("")}</div>`;
+}
+
+/* ================= ACCOUNTS OFFICE (Ms. Fatima Noor) ================= */
+function vAccDash(v){
+  const rate=Math.round(feeCollected()/(feeCollected()+feePending()+feeOverdue())*100);
+  const byGrade={};CLASSES.forEach(g=>{const ss=STU.filter(s=>s.grade===g);const fs=FEE.filter(f=>ss.some(s=>s.id===f.sid));byGrade[g]={col:fs.filter(f=>f.status==="Paid").reduce((a,f)=>a+f.amount,0),tot:fs.reduce((a,f)=>a+f.amount,0),n:fs.length};});
+  const recent=FEE.filter(f=>f.status==="Paid").slice(-5).reverse();
+  v.innerHTML=`
+  <div class="grid g4 mb16">
+    ${statCard("Collected — December",fmt(feeCollected()),FEE.filter(f=>f.status==="Paid").length+" of "+FEE.length+" students paid","up")}
+    ${statCard("Pending",fmt(feePending()),FEE.filter(f=>f.status==="Pending").length+" students","warn")}
+    ${statCard("Overdue",fmt(feeOverdue()),feeOverdueCount()+" student","down")}
+    ${statCard("Collection Rate",rate+"%","Of December's total expected")}
+  </div>
+  <div class="grid g2">
+  <div class="card"><h3>Fee Collection by Class — December 2026</h3>
+  <div class="scrollbox"><table><thead><tr><th>Class</th><th>Students</th><th>Collected</th><th>Total Expected</th><th>Collection</th></tr></thead><tbody>
+  ${CLASSES.map(g=>{const b=byGrade[g];const pct=Math.round(b.col/b.tot*100);return `<tr><td><b>Grade ${g}</b></td><td>${b.n}</td><td>${fmt(b.col)}</td><td>${fmt(b.tot)}</td><td><div class="progress" style="width:130px"><i style="width:${pct}%"></i></div><span class="small">${pct}%</span></td></tr>`;}).join("")}
+  </tbody></table></div></div>
+  <div class="card"><h3>Recent Receipts</h3>
+  ${recent.map(f=>{const s=stu(f.sid);return `<div class="list-row"><div><b>RCP-2026-${String(f.id).padStart(3,"0")}</b><div class="small muted">${esc(s.name)} — Grade ${s.grade}</div></div><span><b>${fmt(f.amount)}</b><div class="small muted">${f.paidOn}</div></span></div>`;}).join("")}
+  </div></div>`;
+}
+function vAccRec(v){
+  const paid=FEE.filter(f=>f.status==="Paid");
+  v.innerHTML=`<div class="card"><h3>Receipts — December 2026</h3><p class="hint">${paid.length} receipts issued</p>
+  <div class="scrollbox"><table><thead><tr><th>Receipt</th><th>Student</th><th>Month</th><th>Amount</th><th>Paid On</th><th>Status</th><th></th></tr></thead><tbody>
+  ${paid.map(f=>{const s=stu(f.sid);const rcp="RCP-2026-"+String(f.id).padStart(3,"0");return `<tr><td><b>${rcp}</b></td><td><b>${esc(s.name)}</b><div class="small muted">Grade ${s.grade}</div></td><td>${f.month}</td><td>${fmt(f.amount)}</td><td>${f.paidOn}</td><td>${statusBadge(f.status)}</td><td><button class="btn ghost sm" onclick="toast('Receipt ${rcp} sent to printer (demo)')">Print Receipt</button></td></tr>`;}).join("")}
+  </tbody></table></div></div>`;
+}
+function vAccDue(v){
+  const unpaid=FEE.filter(f=>f.status!=="Paid");
+  v.innerHTML=`<div class="grid g4 mb16">
+    ${statCard("Unpaid Fees",unpaid.length,feeOverdueCount()+" overdue · "+(unpaid.length-feeOverdueCount())+" pending","warn")}
+    ${statCard("Amount Pending",fmt(feePending()),"Due 20 Dec 2026","warn")}
+    ${statCard("Amount Overdue",fmt(feeOverdue()),"Due 5 Dec 2026","down")}
+    ${statCard("Reminders to Send",unpaid.length,"One SMS per unpaid guardian")}
+  </div>
+  <div class="card"><h3>Dues &amp; Reminders — December 2026</h3>
+  <div class="scrollbox"><table><thead><tr><th>Student</th><th>Amount</th><th>Due Date</th><th>Status</th><th></th></tr></thead><tbody>
+  ${unpaid.map(f=>{const s=stu(f.sid);return `<tr><td><b>${esc(s.name)}</b><div class="small muted">Grade ${s.grade} · ${esc(s.guardian)}</div></td><td>${fmt(f.amount)}</td><td>${f.due}</td><td>${statusBadge(f.status)}</td><td><div class="flex"><button class="btn sm" onclick="markPaid(${f.id})">Mark Paid</button></div></td></tr>`;}).join("")}
+  </tbody></table></div>
+  <div class="flex mt16"><button class="btn" onclick="toast('${unpaid.length} reminder SMS sent to unpaid guardians')">Send Reminder SMS to All</button></div></div>`;
+}
+
+/* ================= FRONT DESK & LIBRARY (Ms. Hina Tariq) ================= */
+function vRecDash(v){
+  const inside=VISITORS.filter(x=>x.status==="Inside").length;
+  const issued=LIB.filter(b=>b.status==="Issued").length;
+  v.innerHTML=`
+  <div class="grid g4 mb16">
+    ${statCard("Visitors Today",VISITORS.length,inside+" currently inside")}
+    ${statCard("Active Notices",NTC.length,"Posted this week")}
+    ${statCard("Books Issued",issued,"Currently out on loan")}
+    ${statCard("Next Event","PTM — 12 Dec","Saturday, 11:00 AM – 1:00 PM")}
+  </div>
+  <div class="grid g2">
+  <div class="card"><h3>Today's Visitors</h3>
+  ${VISITORS.map(x=>`<div class="list-row"><div><b>${esc(x.name)}</b><div class="small muted">${esc(x.purpose)} · In ${x.in}</div></div>${x.status==="Inside"?badge("Inside","b-amber"):badge("Left","b-green")}</div>`).join("")}
+  </div>
+  <div class="card"><h3>Latest Notice</h3><div class="notice"><b>${esc(NTC[0].title)}</b><p>${esc(NTC[0].body)}</p><span class="small muted">${NTC[0].date}</span></div>
+  <div class="flex mt8"><button class="btn ghost sm" onclick="go('recnot')">All Notices</button></div></div>
+  </div>`;
+}
+function vRecLib(v){
+  v.innerHTML=`<div class="flex space mb12"><span class="small muted">${LIB.filter(b=>b.status==="Issued").length} books currently issued · ${LIB.filter(b=>b.status==="Overdue").length} overdue</span><button class="btn" onclick="issueBook()">+ Issue Book</button></div>
+  <div class="card"><h3>Library — Issue &amp; Return</h3><p class="hint">Books issued to students · December 2026</p><div class="scrollbox"><table><thead><tr><th>Book</th><th>Student</th><th>Issued</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>
+  ${LIB.map(b=>`<tr><td><b>${esc(b.book)}</b></td><td>${esc(b.stu)}</td><td>${b.issued}</td><td>${b.due}</td><td>${b.status==="Issued"?badge("Issued","b-blue"):b.status==="Overdue"?badge("Overdue","b-red"):badge("Returned","b-green")}</td><td>${b.status!=="Returned"?`<button class="btn ghost sm" onclick="returnBook(${b.id})">Mark Returned</button>`:""}</td></tr>`).join("")}
+  </tbody></table></div></div>`;
+}
+function returnBook(id){const b=LIB.find(x=>x.id===id);if(b){b.status="Returned";toast("Book returned — "+b.book);renderView();}}
+function issueBook(){
+  openModal(`<button class="x" onclick="closeModal()">×</button><h3>Issue Book</h3>
+  <label>Student</label><select id="lbS">${STU.map(s=>`<option>${esc(s.name)}</option>`).join("")}</select>
+  <label>Book Title</label><input id="lbB" placeholder="e.g. Mathematics Grade 7 — Oxford" autocomplete="off">
+  <label>Due Date</label><input id="lbD" placeholder="e.g. 22 Dec 2026" autocomplete="off">
+  <div class="flex mt16"><button class="btn" onclick="saveIssue()">Issue Book</button><button class="btn ghost" onclick="closeModal()">Cancel</button></div>`);
+}
+function saveIssue(){
+  const t=$("lbB").value.trim();if(!t){toast("Please enter the book title");return;}
+  LIB.unshift({id:Math.max(...LIB.map(b=>b.id))+1,book:t,stu:$("lbS").value,issued:todayStr(),due:$("lbD").value.trim()||"22 Dec 2026",status:"Issued"});
+  closeModal();toast("Book issued");renderView();
+}
+function vRecNot(v){
+  v.innerHTML=`<div class="flex space mb12"><span class="small muted">${NTC.length} active notices · December 2026</span><button class="btn" onclick="addNotice()">+ Add Notice</button></div>
+  <div class="grid g2">${NTC.map(n=>`<div class="card"><div class="flex space"><span class="badge b-blue">${n.tag}</span><span class="small muted">${n.date}</span></div><h3 class="mt8">${esc(n.title)}</h3><p class="muted">${esc(n.body)}</p><p class="small muted mt8">Posted by Admin · Visible to all parents and teachers</p></div>`).join("")}</div>`;
+}
+
+/* ================= REAL PDF — report card (no external dependency) ================= */
+function pdfSan(s){return String(s).replace(/[\u2014\u2013]/g,"-").replace(/[\u00B7\u2022]/g,"-").replace(/[^\x20-\x7E]/g,"");}
+function pdfEsc(s){return pdfSan(s).replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");}
+function wrapText(t,max){const words=String(t).split(/\s+/);const lines=[];let cur="";words.forEach(w=>{if((cur+" "+w).trim().length>max&&cur){lines.push(cur);cur=w;}else cur=(cur+" "+w).trim();});if(cur)lines.push(cur);return lines;}
+function buildReportPDF(s,tot,avg,gr){
+  const ops=[];
+  const add=(t,x,y,size,bold)=>ops.push({t,x,y,size,b:!!bold});
+  const remark=avg>=90?"Excellent — keep it up! Outstanding performance across all subjects.":avg>=80?"Very good performance. Consistent effort in all subjects.":avg>=70?"Good progress. Focus on the weaker subjects to improve further.":avg>=50?"Satisfactory, but needs more regular study and practice.":"Needs immediate attention. Parent meeting recommended to plan improvement.";
+  add(SCHOOL.name,40,800,18,true);
+  add(SCHOOL.area+"  |  "+SCHOOL.phone+"  |  "+SCHOOL.email,40,782,10,false);
+  add("Report Card — "+RC_TERM,40,762,13,true);
+  add("Issued: "+todayStr(),40,746,10,false);
+  add("Student: "+s.name,40,714,11,true);
+  add("Grade / Section: "+s.grade,40,698,11,false);
+  add("Guardian: "+s.guardian+" — "+s.phone,40,682,11,false);
+  add("Attendance: "+s.att+"%",40,666,11,false);
+  add("Subject",40,640,11,true);add("Marks",300,640,11,true);add("Out of",380,640,11,true);add("Grade",460,640,11,true);
+  let y=622;
+  [["Mathematics",s.marks.m],["English",s.marks.e],["Science",s.marks.s],["Urdu",s.marks.u],["Computer",s.marks.c]].forEach(([n,m])=>{
+    add(n,40,y,11,false);add(String(m),300,y,11,false);add("100",380,y,11,false);add(gradeOf(m),460,y,11,false);y-=16;
+  });
+  y-=8;
+  add("Total: "+tot+" / 500",40,y,12,true);y-=18;
+  add("Average: "+avg+"%  —  Grade "+gr,40,y,12,true);y-=26;
+  add("Teacher's Remarks:",40,y,11,true);y-=16;
+  wrapText(remark,88).forEach(line=>{add(line,40,y,11,false);y-=15;});
+  y-=14;
+  add("Class Teacher: "+(TCH.find(t=>t.classes.includes(s.grade))?.name||"—"),40,y,10,false);y-=16;
+  add("Principal: "+SCHOOL.principal,40,y,10,false);y-=16;
+  add("EduMind AI — Concept Demo · Sample data for demonstration only",40,y,9,false);
+  let content="0.5 w 40 734 m 555 734 l S\n";
+  ops.forEach(o=>{content+="BT /F"+(o.b?"2":"1")+" "+o.size+" Tf "+o.x+" "+o.y+" Td ("+pdfEsc(o.t)+") Tj ET\n";});
+  const objs=[
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>",
+    "<< /Length "+content.length+" >>\nstream\n"+content+"endstream"
+  ];
+  let pdf="%PDF-1.4\n";const offs=[];
+  objs.forEach((o,i)=>{offs.push(pdf.length);pdf+=(i+1)+" 0 obj\n"+o+"\nendobj\n";});
+  const xref=pdf.length;
+  pdf+="xref\n0 "+(objs.length+1)+"\n0000000000 65535 f \n";
+  offs.forEach(o=>{pdf+=String(o).padStart(10,"0")+" 00000 n \n";});
+  pdf+="trailer\n<< /Size "+(objs.length+1)+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF";
+  return new Blob([pdf],{type:"application/pdf"});
+}
+function downloadReportPDF(){
+  const s=stu(RC_STU)||STU[0];
+  try{
+    const blob=buildReportPDF(s,totalMarks(s),avgMarks(s),gradeOf(avgMarks(s)));
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="Report-Card-"+s.name.replace(/\s+/g,"-")+"-"+RC_TERM.replace(/[^A-Za-z0-9]+/g,"-")+".pdf";
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    toast("Report card PDF downloaded");
+  }catch(e){toast("Could not generate the PDF — please try again");}
 }
 
 /* ================= INIT ================= */
